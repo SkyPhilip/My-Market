@@ -13,6 +13,7 @@ import { NotificationService } from '../../services/notification.service';
 import { WatchlistService } from '../../services/watchlist.service';
 import { HistoryService } from '../../services/history.service';
 import { StopMonitorService, StopMode, LotStopConfig } from '../../services/stop-monitor.service';
+import { MarketHoursService, isSessionOpen } from '../../services/market-hours.service';
 import { PLATFORMS, PlatformOption, platformById } from '../../data/platforms';
 import { LineData, CandlestickData, HistogramData, Time } from 'lightweight-charts';
 import { AppSettingsService } from '../../services/app-settings.service';
@@ -234,6 +235,7 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   private historyService = inject(HistoryService);
   readonly portfolioGainLossService = inject(PortfolioGainLossService);
   private stopMonitor = inject(StopMonitorService);
+  private marketHours = inject(MarketHoursService);
   readonly appSettingsService = inject(AppSettingsService);
 
   heading = input.required<string>();
@@ -720,10 +722,16 @@ export class WatchlistComponent implements OnInit, OnDestroy {
       this.watchlistRows.set(rows);
       this.saveToStorage();
       this.prefetchEarningsDates();
+      this.applyOvernightPrices();
     } finally {
       this.loading.set(false);
       this.initialized.set(true);
     }
+  }
+
+  /** On an overnight page load, swaps the IEX prices (frozen since 5 p.m. ET) for overnight-feed ones. */
+  private async applyOvernightPrices(): Promise<void> {
+    if (await this.marketHours.getSession() === 'overnight') await this.refreshRowSnapshots(true);
   }
 
   #dividendYield(symbol: string, price: number | null): number | null {
@@ -1234,34 +1242,27 @@ export class WatchlistComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** 15-minute full-list row refresh. Runs while the market is open, plus one final pass just after
-   *  the close so the settled closing price/volume land; otherwise stays idle after hours. */
+  /** 15-minute full-list row refresh. Runs during any 23/5 session (overnight prices come from the
+   *  overnight feed), plus one final pass just after the close; otherwise stays idle. */
   private async rowRefreshTick(): Promise<void> {
     if (!this.symbols().length) return;
-    let isOpen = false;
-    try {
-      const clock = await firstValueFrom(this.alpacaService.getClock());
-      isOpen = !!clock?.body?.is_open;
-    } catch {
-      return;
-    }
-    if (isOpen) {
+    const session = await this.marketHours.getSession();
+    if (isSessionOpen(session)) {
       this.rowRefreshWasOpen = true;
-      await this.refreshRowSnapshots();
+      await this.refreshRowSnapshots(session === 'overnight');
     } else if (this.rowRefreshWasOpen) {
       this.rowRefreshWasOpen = false;
-      await this.refreshRowSnapshots();
+      await this.refreshRowSnapshots(false);
     }
   }
 
   /** Re-fetches snapshots for every row and updates price/change/volume plus price-derived holdings figures. */
-  private async refreshRowSnapshots(): Promise<void> {
+  private async refreshRowSnapshots(overnight: boolean): Promise<void> {
     const symbols = this.symbols();
     if (!symbols.length) return;
     let snapshots: AlpacaSnapshotsResponse | null | undefined;
     try {
-      const res = await firstValueFrom(this.alpacaService.getSnapshots(symbols));
-      snapshots = res?.body;
+      snapshots = await firstValueFrom(this.alpacaService.getSessionSnapshots(symbols, overnight));
     } catch {
       return; // row refresh is best-effort
     }

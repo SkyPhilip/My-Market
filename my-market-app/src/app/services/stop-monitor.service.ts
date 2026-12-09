@@ -4,6 +4,7 @@ import { AlpacaService } from './alpaca.service';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import { AppSettingsService } from './app-settings.service';
+import { MarketHoursService, isSessionOpen } from './market-hours.service';
 import { AlpacaSnapshotsResponse } from '../models/alpaca.models';
 
 export type StopMode = 'trailing' | 'limit';
@@ -43,6 +44,7 @@ export class StopMonitorService {
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly settings = inject(AppSettingsService);
+  private readonly marketHours = inject(MarketHoursService);
 
   private readonly configs = signal<Map<string, LotStopConfig>>(new Map());
   /** Read-only view of all stop/limit configs, keyed by lotId, for components to render. */
@@ -50,9 +52,6 @@ export class StopMonitorService {
 
   /** Lots already toast-warned they're approaching their level (cleared when they leave the band). */
   private readonly nearWarned = new Set<string>();
-
-  /** Cached market-open state; `until` (epoch ms) is the next open/close, when the clock is refetched. */
-  private clockCache: { isOpen: boolean; until: number } | null = null;
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -104,12 +103,12 @@ export class StopMonitorService {
     if (!this.auth.isAuthenticated()) return;
     const active = [...this.configs()].filter(([, c]) => c.status !== 'triggered');
     if (!active.length) return;
-    if (!(await this.isMarketOpen())) return;
+    const session = await this.marketHours.getSession();
+    if (!isSessionOpen(session)) return;
     const symbols = [...new Set(active.map(([, c]) => c.symbol))];
-    let snapshots: AlpacaSnapshotsResponse | undefined;
+    let snapshots: AlpacaSnapshotsResponse | null | undefined;
     try {
-      const res = await firstValueFrom(this.alpaca.getSnapshots(symbols));
-      snapshots = res.body ?? undefined;
+      snapshots = await firstValueFrom(this.alpaca.getSessionSnapshots(symbols, session === 'overnight'));
     } catch {
       return;
     }
@@ -118,22 +117,6 @@ export class StopMonitorService {
       const snap = snapshots[config.symbol];
       const price = snap?.latestTrade?.p ?? snap?.minuteBar?.c ?? null;
       if (price !== null) this.evaluate(lotId, config, price);
-    }
-  }
-
-  /** True during the regular session; caches Alpaca's clock so it only refetches at the next open/close. */
-  private async isMarketOpen(): Promise<boolean> {
-    const now = Date.now();
-    if (this.clockCache && now < this.clockCache.until) return this.clockCache.isOpen;
-    try {
-      const clock = (await firstValueFrom(this.alpaca.getClock())).body;
-      if (!clock) return this.clockCache?.isOpen ?? true;
-      const until = new Date(clock.is_open ? clock.next_close : clock.next_open).getTime();
-      this.clockCache = { isOpen: clock.is_open, until: Number.isFinite(until) ? until : now + 60_000 };
-      return clock.is_open;
-    } catch {
-      // On failure keep the last known state; if none, assume open so alerts aren't silently missed.
-      return this.clockCache?.isOpen ?? true;
     }
   }
 

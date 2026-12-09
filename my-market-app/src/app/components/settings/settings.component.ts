@@ -6,6 +6,7 @@ import { NotificationService } from '../../services/notification.service';
 import { fetchFnWithState } from '../../utils/fetch-rx';
 import { AlpacaAccount, AlpacaErrorBody } from '../../models/alpaca.models';
 import { firstValueFrom } from 'rxjs';
+import { marketHolidayName } from '../../utils/market-holidays';
 
 /** Fixed set of named watchlists the app persists (no user-created lists). */
 const WATCHLIST_NAMES = ['Current Holdings', 'Watch List', 'Recommended Picks'];
@@ -36,19 +37,6 @@ export class SettingsComponent implements OnInit {
   holidays = signal<{ date: string; displayDate: string; name: string; dayOfWeek: string; past: boolean }[]>([]);
   holidaysLoading = signal(false);
   holidayYear = signal(new Date().getFullYear());
-
-  private static readonly KNOWN_HOLIDAYS: Record<string, string> = {
-    '01-01': "New Year's Day",
-    '01-20': 'Martin Luther King Jr. Day',
-    '02-17': "Presidents' Day",
-    '04-18': 'Good Friday',
-    '05-26': 'Memorial Day',
-    '06-19': 'Juneteenth',
-    '07-04': 'Independence Day',
-    '09-01': 'Labor Day',
-    '11-27': 'Thanksgiving Day',
-    '12-25': 'Christmas Day',
-  };
 
   ngOnInit(): void {
     this.fetchAccount();
@@ -145,8 +133,7 @@ export class SettingsComponent implements OnInit {
         if (day >= 1 && day <= 5) {
           const dateStr = d.toISOString().split('T')[0];
           if (!tradingDays.has(dateStr)) {
-            const mmdd = dateStr.slice(5);
-            const name = this.matchHolidayName(mmdd, year) || 'Market Holiday';
+            const name = marketHolidayName(dateStr);
             holidayList.push({
               date: dateStr,
               displayDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
@@ -164,18 +151,5 @@ export class SettingsComponent implements OnInit {
     } finally {
       this.holidaysLoading.set(false);
     }
-  }
-
-  private matchHolidayName(mmdd: string, year: number): string | null {
-    for (const [pattern, name] of Object.entries(SettingsComponent.KNOWN_HOLIDAYS)) {
-      const pMonth = parseInt(pattern.split('-')[0]);
-      const pDay = parseInt(pattern.split('-')[1]);
-      const iMonth = parseInt(mmdd.split('-')[0]);
-      const iDay = parseInt(mmdd.split('-')[1]);
-      if (pMonth === iMonth && Math.abs(pDay - iDay) <= 3) {
-        return name;
-      }
-    }
-    return null;
   }
 }

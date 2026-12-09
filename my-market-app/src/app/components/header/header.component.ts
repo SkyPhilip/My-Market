@@ -1,9 +1,17 @@
-import { Component, OnInit, OnDestroy, signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { AlpacaService } from '../../services/alpaca.service';
-import { firstValueFrom } from 'rxjs';
+import { MarketHoursService, MarketSession, isSessionOpen } from '../../services/market-hours.service';
+
+const SESSION_LABELS: Record<MarketSession, string> = {
+  overnight: 'Market Open · Overnight',
+  pre: 'Market Open · Pre-Market',
+  regular: 'Market Open',
+  post: 'Market Open · Post-Market',
+  maintenance: 'Market Closed · Maintenance',
+  closed: 'Market Closed',
+};
 
 @Component({
   selector: 'app-header',
@@ -13,9 +21,13 @@ import { firstValueFrom } from 'rxjs';
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent implements OnInit, OnDestroy {
-  private alpacaService = inject(AlpacaService);
+  private marketHours = inject(MarketHoursService);
   currentTime = signal('');
-  marketOpen = signal(false);
+  private session = signal<MarketSession>('closed');
+  /** Holiday keeping the market closed, shown as its own badge. */
+  holiday = signal<string | null>(null);
+  marketOpen = computed(() => isSessionOpen(this.session()));
+  marketStatus = computed(() => SESSION_LABELS[this.session()]);
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private clockInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -38,14 +50,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   private async pollClock(): Promise<void> {
-    try {
-      const res = await firstValueFrom(this.alpacaService.getClock());
-      if (res.body) {
-        this.marketOpen.set(res.body.is_open);
-      }
-    } catch {
-      // fall back to local calculation on error
-    }
+    const { session, holiday } = await this.marketHours.getStatus();
+    this.session.set(session);
+    this.holiday.set(isSessionOpen(session) ? null : holiday);
   }
 
   private updateTime(): void {

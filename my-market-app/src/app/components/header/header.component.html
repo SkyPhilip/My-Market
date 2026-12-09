@@ -4,8 +4,11 @@
         <a class="header__brand" (click)="navigateTo('/dashboard')">Forster Market App</a>
         <span class="header__datetime">{{ currentTime() }}</span>
         <span class="header__market-status" [class.open]="marketOpen()" [class.closed]="!marketOpen()">
-          {{ marketOpen() ? 'Market Open' : 'Market Closed' }}
+          {{ marketStatus() }}
         </span>
+        @if (holiday(); as holidayName) {
+          <span class="header__market-status holiday">{{ holidayName }}</span>
+        }
       </div>
       <nav class="header__nav">
         <a class="header__link" routerLink="/dashboard" routerLinkActive="header__link--active">Dashboard</a>
