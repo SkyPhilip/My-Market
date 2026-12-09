@@ -48,6 +48,23 @@ fresh snapshots and the longer daily-bar history required for 20-, 50-, and
 The scan has separate loading, error/retry, empty-result, and refresh states, plus
 its own timestamp. Each comparison requires the full number of completed sessions.
 
+## Application page guides
+
+The page guides describe each routed screen's responsibilities and code entry
+points. Start with [the agent guide](.github/AGENTS.md) for task routing and
+repository-wide constraints.
+
+| Page | Guide |
+|---|---|
+| Dashboard | [Dashboard page](src/app/components/dashboard/README.md) |
+| Login | [Login page](src/app/components/login/README.md) |
+| Settings | [Settings page](src/app/components/settings/README.md) |
+| Money Flow | [Money Flow page](src/app/components/money-flow/README.md) |
+| Watch Lists | [Watch Lists page](src/app/components/watch-lists/README.md) |
+| High Yield | [High Yield page](src/app/components/high-yield/README.md) |
+| History | [History page](src/app/components/history/README.md) |
+| Shared services | [Services guide](src/app/services/README.md) |
+
 ## Development server
 
 To start a local development server, run:
