@@ -368,8 +368,16 @@ describe('WatchlistComponent retirement holdings', () => {
     await fixture.whenStable();
     expect(visibleLots()).toEqual(['one', 'two', 'three', 'four']);
     expect(fixture.componentInstance.portfolioTotalCost()).toBe(200);
-    expect(element.querySelectorAll('.platform-total-row')).toHaveLength(2);
-    expect([...element.querySelectorAll('.platform-total-row .gain-loss-summary__scope')].map(e => e.textContent?.trim())).toEqual(['Schwab', 'JP Morgan']);
+    expect(element.querySelectorAll('.platform-total-row')).toHaveLength(4);
+    expect([...element.querySelectorAll('.platform-total-row .gain-loss-summary__scope')].map(e => e.textContent?.trim()))
+      .toEqual(['Schwab', 'JP Morgan Retirement *', 'JP Morgan Non-Retirement', 'JP Morgan Grand total']);
+    expect(fixture.componentInstance.portfolioPlatformGainLossTotals()).toMatchObject([
+      { id: 'schwab', totalGains: 90, totalLosses: -20, taxBreakdown: null },
+      { id: 'jpmorgan', totalGains: 130, totalLosses: 0, taxBreakdown: {
+        retirement: { totalGains: 60, totalLosses: 0 },
+        nonRetirement: { totalGains: 70, totalLosses: 0 },
+      } },
+    ]);
     expect(element.querySelector('.gain-loss-summary-row')).not.toBeNull();
     platformFilter.value = 'jpmorgan';
     platformFilter.dispatchEvent(new Event('change'));

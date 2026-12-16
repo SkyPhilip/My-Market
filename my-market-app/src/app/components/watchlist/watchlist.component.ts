@@ -319,29 +319,45 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   });
 
   portfolioPlatformGainLossTotals = computed(() => {
-    const totals = new Map<string | null, { gains: number; losses: number }>();
+    type GainLoss = { gains: number; losses: number };
+    const totals = new Map<string | null, GainLoss & { retirement: GainLoss; nonRetirement: GainLoss }>();
     for (const row of this.filteredWatchlistRows()) {
       const platformId = platformById(row.platform)?.id ?? null;
-      const total = totals.get(platformId) ?? { gains: 0, losses: 0 };
-      total.gains += Math.max(row.totalGainLoss ?? 0, 0);
-      total.losses += Math.min(row.totalGainLoss ?? 0, 0);
+      const total = totals.get(platformId) ?? { gains: 0, losses: 0, retirement: { gains: 0, losses: 0 }, nonRetirement: { gains: 0, losses: 0 } };
+      const gain = Math.max(row.totalGainLoss ?? 0, 0);
+      const loss = Math.min(row.totalGainLoss ?? 0, 0);
+      const taxTotal = row.retirementAccount ? total.retirement : total.nonRetirement;
+      total.gains += gain;
+      total.losses += loss;
+      taxTotal.gains += gain;
+      taxTotal.losses += loss;
       totals.set(platformId, total);
     }
+    const rounded = (total: GainLoss | undefined) => ({
+      totalGains: +(total?.gains ?? 0).toFixed(2),
+      totalLosses: +(total?.losses ?? 0).toFixed(2),
+    });
+    const splitTax = this.summaryTaxFilter() === 'all';
 
     return [
-      ...PLATFORMS.filter(platform => totals.has(platform.id)).map(platform => ({
-        id: platform.id,
-        label: platform.label,
-        color: platform.color,
-        totalGains: +(totals.get(platform.id)?.gains ?? 0).toFixed(2),
-        totalLosses: +(totals.get(platform.id)?.losses ?? 0).toFixed(2),
-      })),
+      ...PLATFORMS.filter(platform => totals.has(platform.id)).map(platform => {
+        const total = totals.get(platform.id)!;
+        return {
+          id: platform.id,
+          label: platform.label,
+          color: platform.color,
+          ...rounded(total),
+          taxBreakdown: splitTax && platform.splitTaxTotals
+            ? { retirement: rounded(total.retirement), nonRetirement: rounded(total.nonRetirement) }
+            : null,
+        };
+      }),
       ...(totals.has(null) ? [{
         id: null,
         label: 'Unassigned',
         color: null,
-        totalGains: +(totals.get(null)?.gains ?? 0).toFixed(2),
-        totalLosses: +(totals.get(null)?.losses ?? 0).toFixed(2),
+        ...rounded(totals.get(null)),
+        taxBreakdown: null,
       }] : []),
     ];
   });

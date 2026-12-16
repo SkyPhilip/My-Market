@@ -602,10 +602,30 @@
             <td></td>
           </tr>
           @for (platform of portfolioPlatformGainLossTotals(); track platform.id ?? 'unassigned') {
-            <tr class="platform-total-row">
+            @if (platform.taxBreakdown; as breakdown) {
+              <tr class="platform-total-row platform-tax-row">
+                <td colspan="18">
+                  <div class="gain-loss-summary">
+                    <span class="gain-loss-summary__scope" [style.color]="platform.color" title="Retirement (tax deferred) lots only">{{ platform.label }} Retirement *</span>
+                    <span class="gain-loss-summary__item positive">Total Gains: +${{ breakdown.retirement.totalGains | number:'1.2-2' }}</span>
+                    <span class="gain-loss-summary__item negative">Total Losses: -${{ -breakdown.retirement.totalLosses | number:'1.2-2' }}</span>
+                  </div>
+                </td>
+              </tr>
+              <tr class="platform-total-row platform-tax-row">
+                <td colspan="18">
+                  <div class="gain-loss-summary">
+                    <span class="gain-loss-summary__scope" [style.color]="platform.color" title="Lots not marked as retirement holdings">{{ platform.label }} Non-Retirement</span>
+                    <span class="gain-loss-summary__item positive">Total Gains: +${{ breakdown.nonRetirement.totalGains | number:'1.2-2' }}</span>
+                    <span class="gain-loss-summary__item negative">Total Losses: -${{ -breakdown.nonRetirement.totalLosses | number:'1.2-2' }}</span>
+                  </div>
+                </td>
+              </tr>
+            }
+            <tr class="platform-total-row" [class.platform-grand-total-row]="platform.taxBreakdown">
               <td colspan="18">
                 <div class="gain-loss-summary">
-                  <span class="gain-loss-summary__scope" [style.color]="platform.color" [title]="summaryTaxFilter() === 'deferred' ? 'Tax deferred only' : summaryTaxFilter() === 'non-deferred' ? 'Non-tax deferred only' : ''">{{ platform.label }}{{ summaryTaxFilter() === 'deferred' ? ' *' : '' }}</span>
+                  <span class="gain-loss-summary__scope" [style.color]="platform.color" [title]="summaryTaxFilter() === 'deferred' ? 'Tax deferred only' : summaryTaxFilter() === 'non-deferred' ? 'Non-tax deferred only' : ''">{{ platform.label }}{{ platform.taxBreakdown ? ' Grand total' : '' }}{{ summaryTaxFilter() === 'deferred' ? ' *' : '' }}</span>
                   <span class="gain-loss-summary__item positive">Total Gains: +${{ platform.totalGains | number:'1.2-2' }}</span>
                   <span class="gain-loss-summary__item negative">Total Losses: -${{ -platform.totalLosses | number:'1.2-2' }}</span>
                 </div>

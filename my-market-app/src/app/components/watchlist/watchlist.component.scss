@@ -636,6 +636,8 @@ h2 {
   font-size: 12px;
   font-weight: 700;
 }
+.platform-tax-row td { border-top: 1px dashed #2a3a5e; }
+.platform-grand-total-row td { border-top-style: dashed; }
 .summary-label {
   display: block;
   margin-bottom: 3px;
@@ -649,7 +651,7 @@ h2 {
 }
 .gain-loss-summary {
   display: grid;
-  grid-template-columns: 150px repeat(2, minmax(190px, 230px));
+  grid-template-columns: 210px repeat(2, minmax(190px, 230px));
   gap: 12px 20px;
   align-items: center;
   font-size: 13px;

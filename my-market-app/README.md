@@ -12,6 +12,8 @@ does not change gain/loss or tax calculations. Use **Tax status** next to the
 platform filter to show all, tax-deferred, or non-tax-deferred lots. The latter
 means lots not marked as retirement holdings, not a verified tax classification.
 Totals and platform summaries reflect both the platform and tax-status filters.
+When **Tax status** is set to all, the JP Morgan summary is split into
+**Retirement**, **Non-Retirement** and **Grand total** gains/losses rows.
 The separate gains/losses totals row is hidden when only one platform is shown.
 Allocation weights and the historical gains/losses chart still cover all holdings.
 
