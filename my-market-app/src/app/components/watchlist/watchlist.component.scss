@@ -179,6 +179,55 @@ h2 {
 .watchlist-table tr:last-child td {
   border-bottom: none;
 }
+/* Phone-width layout (isCompact): drop low-priority columns, tighten spacing, scroll sideways with Symbol pinned. */
+.watchlist-table-scroll--compact {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.watchlist-table--compact .col-optional {
+  display: none;
+}
+.watchlist-table--compact th,
+.watchlist-table--compact td {
+  padding: 10px 8px;
+  white-space: nowrap;
+}
+.watchlist-table--compact td {
+  font-size: 13px;
+}
+/* Inside the scroll wrapper the header can't stick to the page, and top: 49px would push it over the first row. */
+.watchlist-table--compact th {
+  position: static;
+}
+.watchlist-table--compact th:first-child,
+.watchlist-table--compact td.symbol {
+  position: sticky;
+  top: auto;
+  left: 0;
+  z-index: 2;
+  background-color: #16213e;
+  box-shadow: inherit;
+}
+.watchlist-table--compact th:first-child {
+  background-color: #0f1a30;
+}
+.watchlist-table--compact td.symbol:has(.platform-menu) {
+  z-index: 50;
+}
+.watchlist-table--compact .chart-row td {
+  white-space: normal;
+  padding: 0 8px 12px !important;
+}
+/* Pin an expanded chart to the visible width rather than the full scrollable table width. The query container
+   is dropped in fullscreen because it would otherwise become the containing block for the fixed-position panel. */
+.watchlist-table-scroll--compact:not(:has(.chart-panel.fullscreen)) {
+  container-type: inline-size;
+}
+.watchlist-table--compact .chart-panel:not(.fullscreen) {
+  position: sticky;
+  left: 8px;
+  width: calc(100cqw - 16px);
+}
 .watchlist-table .symbol {
   font-weight: 600;
   color: #ffffff;

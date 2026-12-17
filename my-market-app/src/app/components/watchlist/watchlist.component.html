@@ -98,19 +98,23 @@
   } @else if (watchlistState().errorResOrException) {
     <p class="loading">Failed to load. <button (click)="loadWatchlist()">Retry</button></p>
   } @else if (watchlistRows().length) {
-    <table class="watchlist-table">
+    <div class="watchlist-table-scroll" [class.watchlist-table-scroll--compact]="isCompact()">
+    <table class="watchlist-table" [class.watchlist-table--compact]="isCompact()">
       <thead>
         <tr>
           <th class="sortable" (click)="sortBy('symbol')">Symbol <span class="sort-icon">{{ sortIcon('symbol') }}</span></th>
-          <th class="etf-col"></th>
-          <th class="sortable" (click)="sortBy('name')">Name <span class="sort-icon">{{ sortIcon('name') }}</span></th>
-          <th class="sortable" (click)="sortBy('sector')">Sector <span class="sort-icon">{{ sortIcon('sector') }}</span></th>
+          @if (isCompact() && hasCostBasis()) {
+            <th class="sortable" (click)="sortBy('totalGainLoss')">Total G/L <span class="sort-icon">{{ sortIcon('totalGainLoss') }}</span></th>
+          }
+          <th class="etf-col col-optional"></th>
+          <th class="sortable col-optional" (click)="sortBy('name')">Name <span class="sort-icon">{{ sortIcon('name') }}</span></th>
+          <th class="sortable col-optional" (click)="sortBy('sector')">Sector <span class="sort-icon">{{ sortIcon('sector') }}</span></th>
           @if (hasCostBasis()) {
-            <th class="sortable" (click)="sortBy('shares')">Shares <span class="sort-icon">{{ sortIcon('shares') }}</span></th>
-            <th class="sortable" (click)="sortBy('costBasis')">Cost <span class="sort-icon">{{ sortIcon('costBasis') }}</span></th>
+            <th class="sortable col-optional" (click)="sortBy('shares')">Shares <span class="sort-icon">{{ sortIcon('shares') }}</span></th>
+            <th class="sortable col-optional" (click)="sortBy('costBasis')">Cost <span class="sort-icon">{{ sortIcon('costBasis') }}</span></th>
           }
           <th class="sortable" (click)="sortBy('price')">Price <span class="sort-icon">{{ sortIcon('price') }}</span></th>
-          <th class="sortable" (click)="sortBy('change')">Change <span class="sort-icon">{{ sortIcon('change') }}</span></th>
+          <th class="sortable col-optional" (click)="sortBy('change')">Change <span class="sort-icon">{{ sortIcon('change') }}</span></th>
           <th class="sortable" (click)="sortBy('changePercent')">Change % <span class="sort-icon">{{ sortIcon('changePercent') }}</span></th>
           @if (!isCurrentHoldings()) {
             <th class="sortable" (click)="sortBy('pegy')">PEGY <span class="sort-icon">{{ sortIcon('pegy') }}</span></th>
@@ -118,15 +122,17 @@
           @if (!isCurrentHoldings()) {
             <th class="value-col" [title]="cashValueTooltip">EV/FCF</th>
           }
-          <th class="sortable" (click)="sortBy('dividendYield')">Div Yield <span class="sort-icon">{{ sortIcon('dividendYield') }}</span></th>
+          <th class="sortable col-optional" (click)="sortBy('dividendYield')">Div Yield <span class="sort-icon">{{ sortIcon('dividendYield') }}</span></th>
           @if (hasCostBasis()) {
-            <th class="sortable" (click)="sortBy('totalCost')">Total Cost <span class="sort-icon">{{ sortIcon('totalCost') }}</span></th>
+            <th class="sortable col-optional" (click)="sortBy('totalCost')">Total Cost <span class="sort-icon">{{ sortIcon('totalCost') }}</span></th>
             <th class="sortable" (click)="sortBy('marketValue')">Mkt Value <span class="sort-icon">{{ sortIcon('marketValue') }}</span></th>
-            <th class="sortable" (click)="sortBy('gainLoss')">G/L <span class="sort-icon">{{ sortIcon('gainLoss') }}</span></th>
+            <th class="sortable col-optional" (click)="sortBy('gainLoss')">G/L <span class="sort-icon">{{ sortIcon('gainLoss') }}</span></th>
             <th class="sortable" (click)="sortBy('gainLossPercent')">G/L % <span class="sort-icon">{{ sortIcon('gainLossPercent') }}</span></th>
-            <th class="sortable" (click)="sortBy('totalGainLoss')">Total G/L <span class="sort-icon">{{ sortIcon('totalGainLoss') }}</span></th>
-            <th class="sortable" (click)="sortBy('weightPercent')" title="This holding's total cost as a % of the whole portfolio's cost (all rows sum to 100%)">Weight % <span class="sort-icon">{{ sortIcon('weightPercent') }}</span></th>
-            <th>Date Bought</th>
+            @if (!isCompact()) {
+              <th class="sortable" (click)="sortBy('totalGainLoss')">Total G/L <span class="sort-icon">{{ sortIcon('totalGainLoss') }}</span></th>
+            }
+            <th class="sortable col-optional" (click)="sortBy('weightPercent')" title="This holding's total cost as a % of the whole portfolio's cost (all rows sum to 100%)">Weight % <span class="sort-icon">{{ sortIcon('weightPercent') }}</span></th>
+            <th class="col-optional">Date Bought</th>
           }
           <th></th>
         </tr>
@@ -134,7 +140,7 @@
       <tbody>
         @if (!sortedWatchlistRows().length) {
           <tr>
-            <td [attr.colspan]="(hasCostBasis() ? 19 : 10) + (isCurrentHoldings() ? -1 : 1)" class="platform-filter-empty">No holdings match the selected filters.</td>
+            <td [attr.colspan]="columnCount()" class="platform-filter-empty">No holdings match the selected filters.</td>
           </tr>
         }
         @for (row of sortedWatchlistRows(); track row.lotId) {
@@ -218,23 +224,26 @@
                 >{{ stopGapUp(row) ? '▲' : '▼' }} {{ gap | number:'1.1-2' }}%</span>
               }
             </td>
-            <td class="etf-col">
+            @if (isCompact() && hasCostBasis()) {
+              <ng-container *ngTemplateOutlet="totalGainLossCell; context: { $implicit: row }" />
+            }
+            <td class="etf-col col-optional">
               @if (isEtf(row.symbol)) {
                 <span class="etf-badge" title="ETF / Fund">ETF</span>
               }
             </td>
-            <td class="name">{{ row.name }}</td>
-            <td class="sector">{{ row.sector }}</td>
+            <td class="name col-optional">{{ row.name }}</td>
+            <td class="sector col-optional">{{ row.sector }}</td>
             @if (hasCostBasis()) {
-              <td class="shares">{{ row.shares !== null ? (row.shares | number:'1.0-4') : '—' }}</td>
-              <td class="price">{{ row.costBasis !== null ? ('$' + (row.costBasis | number:'1.2-2')) : '—' }}</td>
+              <td class="shares col-optional">{{ row.shares !== null ? (row.shares | number:'1.0-4') : '—' }}</td>
+              <td class="price col-optional">{{ row.costBasis !== null ? ('$' + (row.costBasis | number:'1.2-2')) : '—' }}</td>
             }
             <td class="price"
               [class.positive]="row.costBasis !== null && row.price !== null && row.price >= row.costBasis"
               [class.negative]="row.costBasis !== null && row.price !== null && row.price < row.costBasis">
               {{ row.price !== null ? ('$' + (row.price | number:'1.2-2')) : '—' }}
             </td>
-            <td class="change" [class.positive]="(row.change ?? 0) >= 0" [class.negative]="(row.change ?? 0) < 0">
+            <td class="change col-optional" [class.positive]="(row.change ?? 0) >= 0" [class.negative]="(row.change ?? 0) < 0">
               {{ row.change !== null ? ((row.change >= 0 ? '+' : '') + (row.change | number:'1.2-2')) : '—' }}
             </td>
             <td class="change" [class.positive]="(row.changePercent ?? 0) >= 0" [class.negative]="(row.changePercent ?? 0) < 0">
@@ -262,26 +271,26 @@
               }
             </td>
             }
-            <td class="price">{{ row.dividendYield !== null ? ((row.dividendYield | number:'1.2-2') + '%') : '—' }}</td>
+            <td class="price col-optional">{{ row.dividendYield !== null ? ((row.dividendYield | number:'1.2-2') + '%') : '—' }}</td>
             @if (hasCostBasis()) {
-              <td class="price">{{ row.totalCost !== null ? ('$' + (row.totalCost | number:'1.2-2')) : '—' }}</td>
+              <td class="price col-optional">{{ row.totalCost !== null ? ('$' + (row.totalCost | number:'1.2-2')) : '—' }}</td>
               <td class="price" [class.positive]="(row.totalGainLoss ?? 0) >= 0" [class.negative]="(row.totalGainLoss ?? 0) < 0">
                 {{ row.marketValue !== null ? ('$' + (row.marketValue | number:'1.2-2')) : '—' }}
               </td>
-              <td class="change" [class.positive]="(row.gainLoss ?? 0) >= 0" [class.negative]="(row.gainLoss ?? 0) < 0">
+              <td class="change col-optional" [class.positive]="(row.gainLoss ?? 0) >= 0" [class.negative]="(row.gainLoss ?? 0) < 0">
                 {{ row.gainLoss !== null ? ((row.gainLoss >= 0 ? '+' : '') + (row.gainLoss | number:'1.2-2')) : '—' }}
               </td>
               <td class="change" [class.positive]="(row.gainLossPercent ?? 0) >= 0" [class.negative]="(row.gainLossPercent ?? 0) < 0">
                 {{ row.gainLossPercent !== null ? ((row.gainLossPercent >= 0 ? '+' : '') + (row.gainLossPercent | number:'1.2-2') + '%') : '—' }}
               </td>
-              <td class="change" [class.positive]="(row.totalGainLoss ?? 0) >= 0" [class.negative]="(row.totalGainLoss ?? 0) < 0">
-                {{ row.totalGainLoss !== null ? ((row.totalGainLoss >= 0 ? '+$' : '-$') + ((row.totalGainLoss >= 0 ? row.totalGainLoss : -row.totalGainLoss) | number:'1.2-2')) : '—' }}
-              </td>
+              @if (!isCompact()) {
+                <ng-container *ngTemplateOutlet="totalGainLossCell; context: { $implicit: row }" />
+              }
               @let weight = weightPercent(row);
-              <td class="price">
+              <td class="price col-optional">
                 {{ weight !== null ? ((weight | number:'1.2-2') + '%') : '—' }}
               </td>
-              <td class="date-bought">
+              <td class="date-bought col-optional">
                 @if (row.addedAt && !isEditingDateBought(row.lotId)) {
                   <span class="date-bought-value">{{ row.addedAt | date:'mediumDate' }}</span>
                   <button
@@ -317,7 +326,7 @@
           </tr>
           @if (isExpanded(row.lotId)) {
             <tr class="chart-row">
-              <td [attr.colspan]="(hasCostBasis() ? 19 : 10) + (isCurrentHoldings() ? -1 : 1)">
+              <td [attr.colspan]="columnCount()">
                 @if (row.chartLoading) {
                   <p class="chart-loading">Loading chart...</p>
                 } @else {
@@ -587,6 +596,20 @@
       </tbody>
       @if (hasCostBasis()) {
         <tfoot>
+          @if (isCompact()) {
+            <tr class="summary-row">
+              <td title="Totals for the selected filters">Totals{{ summaryTaxSuffix() }}</td>
+              <td class="change" [class.positive]="portfolioTotalGainLoss() >= 0" [class.negative]="portfolioTotalGainLoss() < 0">
+                <span class="summary-label">Net Total G/L</span>{{ portfolioTotalGainLoss() >= 0 ? '+$' : '-$' }}{{ (portfolioTotalGainLoss() >= 0 ? portfolioTotalGainLoss() : -portfolioTotalGainLoss()) | number:'1.2-2' }}
+              </td>
+              <td class="price" [attr.colspan]="isCurrentHoldings() ? 2 : 4"><span class="summary-label">Total Cost</span>{{'$'}}{{ portfolioTotalCost() | number:'1.2-2' }}</td>
+              <td class="price" [class.positive]="portfolioTotalGainLoss() >= 0" [class.negative]="portfolioTotalGainLoss() < 0"><span class="summary-label">Market Value</span>{{'$'}}{{ portfolioMarketValue() | number:'1.2-2' }}</td>
+              <td class="change" [class.positive]="portfolioTotalGainLossPercent() >= 0" [class.negative]="portfolioTotalGainLossPercent() < 0">
+                <span class="summary-label">Total G/L %</span>{{ portfolioTotalGainLossPercent() >= 0 ? '+' : '' }}{{ portfolioTotalGainLossPercent() | number:'1.2-2' }}%
+              </td>
+              <td></td>
+            </tr>
+          } @else {
           <tr class="summary-row">
             <td colspan="11" title="Totals for the selected filters">Totals{{ summaryTaxSuffix() }}</td>
             <td class="price"><span class="summary-label">Total Cost</span>{{'$'}}{{ portfolioTotalCost() | number:'1.2-2' }}</td>
@@ -601,10 +624,11 @@
             <td></td>
             <td></td>
           </tr>
+          }
           @for (platform of portfolioPlatformGainLossTotals(); track platform.id ?? 'unassigned') {
             @if (platform.taxBreakdown; as breakdown) {
               <tr class="platform-total-row platform-tax-row">
-                <td colspan="18">
+                <td [attr.colspan]="columnCount()">
                   <div class="gain-loss-summary">
                     <span class="gain-loss-summary__scope" [style.color]="platform.color" title="Retirement (tax deferred) lots only">{{ platform.label }} Retirement *</span>
                     <span class="gain-loss-summary__item positive">Total Gains: +${{ breakdown.retirement.totalGains | number:'1.2-2' }}</span>
@@ -613,7 +637,7 @@
                 </td>
               </tr>
               <tr class="platform-total-row platform-tax-row">
-                <td colspan="18">
+                <td [attr.colspan]="columnCount()">
                   <div class="gain-loss-summary">
                     <span class="gain-loss-summary__scope" [style.color]="platform.color" title="Lots not marked as retirement holdings">{{ platform.label }} Non-Retirement</span>
                     <span class="gain-loss-summary__item positive">Total Gains: +${{ breakdown.nonRetirement.totalGains | number:'1.2-2' }}</span>
@@ -623,7 +647,7 @@
               </tr>
             }
             <tr class="platform-total-row" [class.platform-grand-total-row]="platform.taxBreakdown">
-              <td colspan="18">
+              <td [attr.colspan]="columnCount()">
                 <div class="gain-loss-summary">
                   <span class="gain-loss-summary__scope" [style.color]="platform.color" [title]="summaryTaxFilter() === 'deferred' ? 'Tax deferred only' : summaryTaxFilter() === 'non-deferred' ? 'Non-tax deferred only' : ''">{{ platform.label }}{{ platform.taxBreakdown ? ' Grand total' : '' }}{{ summaryTaxFilter() === 'deferred' ? ' *' : '' }}</span>
                   <span class="gain-loss-summary__item positive">Total Gains: +${{ platform.totalGains | number:'1.2-2' }}</span>
@@ -634,7 +658,7 @@
           }
           @if (portfolioPlatformGainLossTotals().length !== 1) {
             <tr class="gain-loss-summary-row">
-              <td colspan="18">
+              <td [attr.colspan]="columnCount()">
                 <div class="gain-loss-summary">
                   <span class="gain-loss-summary__scope" title="Totals for the selected filters">Totals{{ summaryTaxSuffix() }}</span>
                   <span class="gain-loss-summary__item positive">Total Gains: +${{ portfolioTotalGains() | number:'1.2-2' }}</span>
@@ -646,6 +670,12 @@
         </tfoot>
       }
     </table>
+    </div>
+    <ng-template #totalGainLossCell let-row>
+      <td class="change" [class.positive]="(row.totalGainLoss ?? 0) >= 0" [class.negative]="(row.totalGainLoss ?? 0) < 0">
+        {{ row.totalGainLoss !== null ? ((row.totalGainLoss >= 0 ? '+$' : '-$') + ((row.totalGainLoss >= 0 ? row.totalGainLoss : -row.totalGainLoss) | number:'1.2-2')) : '—' }}
+      </td>
+    </ng-template>
     @if (isCurrentHoldings() && hasCostBasis()) {
       @if (summaryTaxFilter() !== 'all' || platformFilter() !== 'all') {
         <p class="loading">The history chart shows all holdings, regardless of the selected filters.</p>

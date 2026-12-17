@@ -17,6 +17,20 @@ When **Tax status** is set to all, the JP Morgan summary is split into
 The separate gains/losses totals row is hidden when only one platform is shown.
 Allocation weights and the historical gains/losses chart still cover all holdings.
 
+## Phone-width layout
+
+At 640px wide or less (detected by `ViewportService`), the layout changes as follows,
+and switches back live when the window widens:
+
+- **Header:** the page links and Logout collapse into a ☰ menu button that opens a
+  full-width drop-down. The menu closes when you pick a page, press Escape, or tap
+  outside it.
+- **Current Holdings and watchlist tables:** Name, Sector, ETF, Shares, Cost, Change,
+  Div Yield, Total Cost, per-share G/L, Weight % and Date Bought are hidden. **Total G/L**
+  moves next to Symbol, followed by Price, Change %, Mkt Value and G/L %. If the table is
+  still too wide, it scrolls sideways with Symbol pinned on the left. Header cells don't
+  stick to the top of the page in this layout.
+
 ## Money Flow: Sector Rotation History
 
 The ranking grid reconstructs daily Flow Scores from Alpaca historical constituent

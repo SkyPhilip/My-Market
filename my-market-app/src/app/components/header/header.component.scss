@@ -87,3 +87,84 @@
       color: #fff;
     }
   
+    /* Phone-width hosts: nav links collapse into a hamburger drop-down below the header. */
+    .header--compact {
+      gap: 12px;
+      padding: 10px 16px;
+    }
+    .header--compact .header__left {
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      min-width: 0;
+    }
+    .header--compact .header__brand {
+      flex-basis: 100%;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .header--compact .header__datetime {
+      font-size: 12px;
+    }
+    .header__menu-toggle {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      padding: 0 11px;
+      background: transparent;
+      border: 1px solid #2a3a5e;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .header__menu-toggle:hover,
+    .header__menu-toggle--open {
+      border-color: #4a9eff;
+    }
+    .header__menu-bar {
+      display: block;
+      height: 2px;
+      background: #e0e0e0;
+      border-radius: 1px;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .header__menu-toggle--open .header__menu-bar:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+    .header__menu-toggle--open .header__menu-bar:nth-child(2) {
+      opacity: 0;
+    }
+    .header__menu-toggle--open .header__menu-bar:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+    .header__nav--dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 4px 0 12px;
+      background: #16213e;
+      border-bottom: 1px solid #2a3a5e;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .header__nav--dropdown .header__link {
+      padding: 14px 24px;
+      font-size: 16px;
+      border-left: 3px solid transparent;
+    }
+    .header__nav--dropdown .header__link--active {
+      padding-bottom: 14px;
+      border-bottom: none;
+      border-left-color: #4a9eff;
+      background: rgba(74, 158, 255, 0.08);
+    }
+    .header__nav--dropdown .header__logout {
+      margin: 12px 24px 0;
+      padding: 12px 14px;
+      font-size: 15px;
+    }

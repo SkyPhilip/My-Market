@@ -21,6 +21,7 @@ duplicating it in page components.
 | `fmp.service.ts`, `finnhub.service.ts` | Financial Modeling Prep and Finnhub data access |
 | `notification.service.ts` | Shared user notifications |
 | `stop-monitor.service.ts` | Trailing-stop monitoring |
+| `viewport.service.ts` | Phone-width (≤640px) detection shared by the header menu and watchlist tables |
 
 ## Boundaries and tests
 

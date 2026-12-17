@@ -20,6 +20,7 @@ import { AppSettingsService } from '../../services/app-settings.service';
 import { maColor } from '../../utils/moving-averages';
 import { PortfolioGainLossService } from '../../services/portfolio-gain-loss.service';
 import { PortfolioGainLossChartComponent } from './portfolio-gain-loss-chart.component';
+import { ViewportService } from '../../services/viewport.service';
 
 type TimeRange = '1D' | '5D' | '1M' | '6M' | 'YTD' | '1Y' | '5Y' | 'All';
 
@@ -293,6 +294,20 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   });
 
   hasCostBasis = computed(() => this.watchlistRows().some(r => r.costBasis !== null));
+
+  /** Phone-width layout: low-priority columns hidden and Total G/L moved next to Symbol. */
+  readonly isCompact = inject(ViewportService).isCompact;
+
+  /** Number of visible table columns; keep in sync with the header cells in the template. */
+  readonly columnCount = computed(() => {
+    const cost = this.hasCostBasis();
+    const holdings = this.isCurrentHoldings();
+    if (this.isCompact()) {
+      // Symbol, Price, Change %, actions [+ PEGY, EV/FCF] [+ Total G/L, Mkt Value, G/L %]
+      return 4 + (holdings ? 0 : 2) + (cost ? 3 : 0);
+    }
+    return (cost ? 19 : 10) + (holdings ? -1 : 1);
+  });
 
   private readonly allHoldingsTotalCost = computed(() =>
     this.watchlistRows().reduce((sum, row) => sum + (row.totalCost ?? 0), 0)

@@ -1,5 +1,5 @@
 
-    <header class="header">
+    <header class="header" [class.header--compact]="isCompact()">
       <div class="header__left">
         <a class="header__brand" (click)="navigateTo('/dashboard')">Forster Market App</a>
         <span class="header__datetime">{{ currentTime() }}</span>
@@ -10,14 +10,31 @@
           <span class="header__market-status holiday">{{ holidayName }}</span>
         }
       </div>
-      <nav class="header__nav">
-        <a class="header__link" routerLink="/dashboard" routerLinkActive="header__link--active">Dashboard</a>
-        <a class="header__link" routerLink="/watch-lists" routerLinkActive="header__link--active">Watch Lists</a>
-        <a class="header__link" routerLink="/money-flow" routerLinkActive="header__link--active">Money Flow</a>
-        <a class="header__link" routerLink="/high-yield" routerLinkActive="header__link--active">High Yield</a>
-        <a class="header__link" routerLink="/history" routerLinkActive="header__link--active">History</a>
-        <a class="header__link" routerLink="/settings" routerLinkActive="header__link--active">Settings</a>
-        <button class="header__logout" (click)="onLogout()">Logout</button>
-      </nav>
+      @if (isCompact()) {
+        <button
+          #menuToggle
+          type="button"
+          class="header__menu-toggle"
+          [class.header__menu-toggle--open]="menuOpen()"
+          aria-controls="header-nav"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+          (click)="toggleMenu()"
+        >
+          <span class="header__menu-bar" aria-hidden="true"></span>
+          <span class="header__menu-bar" aria-hidden="true"></span>
+          <span class="header__menu-bar" aria-hidden="true"></span>
+        </button>
+      }
+      @if (!isCompact() || menuOpen()) {
+        <nav id="header-nav" class="header__nav" [class.header__nav--dropdown]="isCompact()" aria-label="Main">
+          <a class="header__link" routerLink="/dashboard" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">Dashboard</a>
+          <a class="header__link" routerLink="/watch-lists" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">Watch Lists</a>
+          <a class="header__link" routerLink="/money-flow" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">Money Flow</a>
+          <a class="header__link" routerLink="/high-yield" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">High Yield</a>
+          <a class="header__link" routerLink="/history" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">History</a>
+          <a class="header__link" routerLink="/settings" routerLinkActive="header__link--active" ariaCurrentWhenActive="page">Settings</a>
+          <button class="header__logout" (click)="onLogout()">Logout</button>
+        </nav>
+      }
     </header>
-  

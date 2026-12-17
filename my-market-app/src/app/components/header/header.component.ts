@@ -1,8 +1,11 @@
-import { Component, OnInit, OnDestroy, computed, signal, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, OnDestroy, computed, effect, signal, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { MarketHoursService, MarketSession, isSessionOpen } from '../../services/market-hours.service';
+import { ViewportService } from '../../services/viewport.service';
 
 const SESSION_LABELS: Record<MarketSession, string> = {
   overnight: 'Market Open · Overnight',
@@ -22,6 +25,11 @@ const SESSION_LABELS: Record<MarketSession, string> = {
 })
 export class HeaderComponent implements OnInit, OnDestroy {
   private marketHours = inject(MarketHoursService);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  /** Phone-width hosts collapse the nav links into a hamburger drop-down menu. */
+  readonly isCompact = inject(ViewportService).isCompact;
+  readonly menuOpen = signal(false);
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
   currentTime = signal('');
   private session = signal<MarketSession>('closed');
   /** Holiday keeping the market closed, shown as its own badge. */
@@ -31,7 +39,13 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private timerInterval: ReturnType<typeof setInterval> | null = null;
   private clockInterval: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(private authService: AuthService, private router: Router) {
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.menuOpen.set(false));
+    effect(() => {
+      if (!this.isCompact()) this.menuOpen.set(false);
+    });
+  }
 
   ngOnInit(): void {
     this.updateTime();
@@ -62,6 +76,24 @@ export class HeaderComponent implements OnInit, OnDestroy {
     }) + '  ' + now.toLocaleTimeString('en-US', {
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
     }));
+  }
+
+  toggleMenu(): void {
+    this.menuOpen.update(open => !open);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.menuToggle()?.nativeElement.focus();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.menuOpen() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.menuOpen.set(false);
+    }
   }
 
   navigateTo(path: string): void {

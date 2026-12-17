@@ -10,6 +10,7 @@ import { WatchlistService } from '../../services/watchlist.service';
 import { PortfolioGainLossService } from '../../services/portfolio-gain-loss.service';
 import { StopMonitorService } from '../../services/stop-monitor.service';
 import { PortfolioGainLossChartComponent } from './portfolio-gain-loss-chart.component';
+import { ViewportService } from '../../services/viewport.service';
 
 @Component({ selector: 'app-portfolio-gain-loss-chart', template: '' })
 class PortfolioChartStub {
@@ -21,11 +22,13 @@ describe('WatchlistComponent retirement holdings', () => {
   let original: string | null;
   let fixture: ReturnType<typeof TestBed.createComponent<WatchlistComponent>>;
   const recordSnapshot = vi.fn();
+  const isCompact = signal(false);
 
   beforeEach(async () => {
     original = localStorage.getItem(key);
     localStorage.removeItem(key);
     recordSnapshot.mockClear();
+    isCompact.set(false);
     await TestBed.configureTestingModule({
       imports: [WatchlistComponent],
       providers: [
@@ -45,6 +48,7 @@ describe('WatchlistComponent retirement holdings', () => {
         { provide: WatchlistService, useValue: { version: () => signal(0), getEntries: () => [], getPlatform: () => null } },
         { provide: PortfolioGainLossService, useValue: { recordSnapshot, snapshots: signal([]) } },
         { provide: StopMonitorService, useValue: { stops: signal(new Map()) } },
+        { provide: ViewportService, useValue: { isCompact } },
       ],
     }).overrideComponent(WatchlistComponent, {
       remove: { imports: [PortfolioGainLossChartComponent] },
@@ -79,6 +83,27 @@ describe('WatchlistComponent retirement holdings', () => {
     await create('Current Holdings', true);
     expect(fixture.componentInstance.sortedWatchlistRows().map(row => row.lotId)).toEqual(['big', 'small', 'loss']);
     expect(fixture.componentInstance.sortIcon('totalGainLoss')).toBe('▼');
+  });
+
+  it('moves Total G/L next to Symbol and keeps colspans matching visible columns in compact mode', async () => {
+    localStorage.setItem(key, JSON.stringify([{ symbol: 'AAPL', lotId: 'one', costBasis: 120, shares: 1 }]));
+    await create();
+    const element: HTMLElement = fixture.nativeElement;
+    const visibleHeaders = () => Array.from(element.querySelectorAll<HTMLElement>('thead th:not(.col-optional)'))
+      .map(th => th.textContent!.replace(/[▲▼⇅]/g, '').trim());
+    const allHeaders = () => element.querySelectorAll('thead th').length;
+
+    expect(visibleHeaders().indexOf('Total G/L')).toBeGreaterThan(1);
+    expect(fixture.componentInstance.columnCount()).toBe(allHeaders());
+
+    isCompact.set(true);
+    await fixture.whenStable();
+    expect(element.querySelector('table')!.classList).toContain('watchlist-table--compact');
+    expect(visibleHeaders()).toEqual(['Symbol', 'Total G/L', 'Price', 'Change %', 'Mkt Value', 'G/L %', '']);
+    expect(element.querySelectorAll('thead th').length).toBe(allHeaders());
+    expect(fixture.componentInstance.columnCount()).toBe(visibleHeaders().length);
+    const bodyCells = element.querySelectorAll('tbody tr.clickable-row td:not(.col-optional)');
+    expect(bodyCells[1].textContent!.trim()).toBe('-$20.00');
   });
 
   it('toggles and persists the marker for only the selected lot, including after reload', async () => {
