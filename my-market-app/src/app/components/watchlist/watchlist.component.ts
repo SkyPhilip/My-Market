@@ -467,6 +467,10 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (this.isCurrentHoldings()) {
+      this.sortColumn.set('totalGainLoss');
+      this.sortDirection.set('desc');
+    }
     this.loadWatchlist();
     this.pollInterval = setInterval(() => this.pollTick(), WatchlistComponent.POLL_MS);
     this.rowRefreshInterval = setInterval(() => this.rowRefreshTick(), WatchlistComponent.ROW_REFRESH_MS);

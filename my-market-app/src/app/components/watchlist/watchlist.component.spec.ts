@@ -58,12 +58,28 @@ describe('WatchlistComponent retirement holdings', () => {
     else localStorage.setItem(key, original);
   });
 
-  async function create(name = 'Current Holdings'): Promise<void> {
+  async function create(name = 'Current Holdings', keepDefaultSort = false): Promise<void> {
     fixture = TestBed.createComponent(WatchlistComponent);
     fixture.componentRef.setInput('heading', name);
     fixture.componentRef.setInput('watchlistName', name);
     await fixture.whenStable();
+    // Most tests address rows by insertion order, so opt out of the default sort.
+    if (!keepDefaultSort) {
+      fixture.componentInstance.sortColumn.set(null);
+      await fixture.whenStable();
+    }
   }
+
+  it('sorts Current Holdings by Total G/L descending by default', async () => {
+    localStorage.setItem(key, JSON.stringify([
+      { symbol: 'AAPL', lotId: 'loss', costBasis: 120, shares: 1 },
+      { symbol: 'MSFT', lotId: 'big', costBasis: 10, shares: 1 },
+      { symbol: 'GOOG', lotId: 'small', costBasis: 60, shares: 1 },
+    ]));
+    await create('Current Holdings', true);
+    expect(fixture.componentInstance.sortedWatchlistRows().map(row => row.lotId)).toEqual(['big', 'small', 'loss']);
+    expect(fixture.componentInstance.sortIcon('totalGainLoss')).toBe('▼');
+  });
 
   it('toggles and persists the marker for only the selected lot, including after reload', async () => {
     localStorage.setItem(key, JSON.stringify([
