@@ -7,6 +7,12 @@
 .chart-wrapper.has-stop-gauge {
   grid-template-columns: minmax(0, 1fr) 58px 120px;
 }
+.chart-wrapper.no-volume-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-wrapper.no-volume-column.has-stop-gauge {
+  grid-template-columns: minmax(0, 1fr) 58px;
+}
 /* Vertical gauge of the room left before a trailing stop / limit is hit. */
 .stop-gauge {
   --gauge-color: #28a745;
@@ -163,4 +169,18 @@
   pointer-events: none;
   z-index: 3;
   display: none;
+}
+.volume-profile.volume-profile--hidden {
+  display: none;
+}
+/* Translucent overlay on the plot's right edge; `right` is set in code to clear the price axis. */
+.volume-profile.volume-profile--overlay {
+  position: absolute;
+  top: 0;
+  width: 38%;
+  min-width: 0;
+  max-width: none;
+  border-left: none;
+  background: linear-gradient(to left, rgba(26, 26, 46, 0.55), rgba(26, 26, 46, 0));
+  pointer-events: none;
 }

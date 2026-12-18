@@ -1,4 +1,4 @@
-<div #chartWrapper class="chart-wrapper" [class.fill]="fillHeight" [class.has-stop-gauge]="stopGapPct !== null">
+<div #chartWrapper class="chart-wrapper" [class.fill]="fillHeight" [class.has-stop-gauge]="stopGapPct !== null" [class.no-volume-column]="!showVolumeProfile || volumeProfileOverlay">
   <div #crosshairLabel class="crosshair-label"></div>
   <div #maTooltip class="ma-tooltip"></div>
   <div #chartContainer class="chart-container"></div>
@@ -16,5 +16,5 @@
       <span class="stop-gauge__caption">{{ stopGapUp ? 'to target' : 'to stop' }}</span>
     </div>
   }
-  <div #volumeProfile class="volume-profile"></div>
+  <div #volumeProfile class="volume-profile" [class.volume-profile--overlay]="volumeProfileOverlay" [class.volume-profile--hidden]="!showVolumeProfile"></div>
 </div>

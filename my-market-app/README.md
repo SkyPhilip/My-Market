@@ -35,7 +35,9 @@ and switches back live when the window widens:
   Stop, range levels, iMACD, divergences, Peer) open from an **Indicators** button, which
   shows how many are on. Fundamentals and analyst ratings stay hidden until you tap
   **Fundamentals** (marked ⚡ when earnings are within 7 days), then show on one swipeable
-  row. The chart is taller (up to 420px).
+  row. The chart is taller (up to 420px). Volume by Price is hidden, so the price chart uses the
+  full width. Turn it on with **Volume by Price** in the Indicators panel; it then appears as a
+  see-through overlay against the price axis. Hover tooltips on its bars are off in this mode.
 
 ## Money Flow: Sector Rotation History
 

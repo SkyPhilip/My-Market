@@ -135,6 +135,14 @@ describe('WatchlistComponent retirement holdings', () => {
     expect(indicators().classList).not.toContain('is-collapsed');
     expect(element.querySelector('.fundamentals')).not.toBeNull();
 
+    const chart = () => element.querySelector('app-chart') as unknown as { showVolumeProfile: boolean; volumeProfileOverlay: boolean };
+    expect(chart()).toMatchObject({ showVolumeProfile: false, volumeProfileOverlay: true });
+    Array.from(indicators().querySelectorAll<HTMLButtonElement>('button'))
+      .find(button => button.textContent!.trim() === 'Volume by Price')!.click();
+    await fixture.whenStable();
+    expect(chart()).toMatchObject({ showVolumeProfile: true, volumeProfileOverlay: true });
+    expect(toggle('Indicators').textContent).toContain('Indicators (3)');
+
     component.compactFundamentalsOpen.set(false);
     component.compactIndicatorsOpen.set(false);
     isCompact.set(false);
@@ -142,6 +150,10 @@ describe('WatchlistComponent retirement holdings', () => {
     expect(element.querySelector('.compact-toggle')).toBeNull();
     expect(indicators().classList).not.toContain('is-collapsed');
     expect(element.querySelector('.fundamentals')).not.toBeNull();
+    expect(indicators().textContent).not.toContain('Volume by Price');
+    component.volumeProfileLots.set(new Set());
+    await fixture.whenStable();
+    expect(chart()).toMatchObject({ showVolumeProfile: true, volumeProfileOverlay: false });
   });
 
   it('toggles and persists the marker for only the selected lot, including after reload', async () => {

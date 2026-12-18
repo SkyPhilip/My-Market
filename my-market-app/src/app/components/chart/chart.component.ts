@@ -125,6 +125,10 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() candleData: CandlestickData<Time>[] = [];
   @Input() showCandles = false;
   @Input() divergenceTypes: DivergenceType[] = [];
+  /** Hide the Volume by Price panel entirely (the price chart takes its width). */
+  @Input() showVolumeProfile = true;
+  /** Draw Volume by Price translucently over the plot's right edge instead of in its own column. */
+  @Input() volumeProfileOverlay = false;
 
   private chart: IChartApi | null = null;
   private series: ISeriesApi<'Line'> | null = null;
@@ -168,7 +172,7 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (changes['volumeData'] && this.volumeSeries) {
       this.volumeSeries.setData(this.volumeData);
     }
-    if (changes['volumeProfileData'] && this.chart) {
+    if ((changes['volumeProfileData'] || changes['showVolumeProfile'] || changes['volumeProfileOverlay']) && this.chart) {
       requestAnimationFrame(() => this.renderVolumeProfile());
     }
     if ((changes['showRangeLines'] || changes['rangeHigh'] || changes['rangeLow'] || changes['swingHigh'] || changes['swingLow'] || changes['data']) && this.chart) {
@@ -862,6 +866,7 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
     if (!host) return;
 
     host.innerHTML = '';
+    if (!this.showVolumeProfile) return;
 
     const bins = this.volumeProfileData;
     if (!bins.length) return;
@@ -893,10 +898,21 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
 
     const minPrice = Math.min(...bins.map(bin => bin.price - bin.step / 2));
     const maxPrice = Math.max(...bins.map(bin => bin.price + bin.step / 2));
+    // Clear the width pinned by the previous render so CSS (fixed column or overlay %) decides it.
+    host.style.width = '';
     const overlayWidth = host.clientWidth || 120;
     const chartHeight = this.chartContainer.nativeElement.clientHeight || 250;
     host.style.width = `${overlayWidth}px`;
     host.style.height = `${chartHeight}px`;
+    if (this.volumeProfileOverlay) {
+      // Sit just left of the right price axis so the price labels stay readable.
+      const container = this.chartContainer.nativeElement;
+      const wrapperWidth = container.parentElement?.clientWidth ?? 0;
+      const axisWidth = this.chart?.priceScale('right').width() ?? 0;
+      host.style.right = `${Math.max(0, wrapperWidth - container.offsetLeft - container.clientWidth + axisWidth)}px`;
+    } else {
+      host.style.right = '';
+    }
 
     const rightScale = this.chart?.priceScale('right');
     const visibleRange = rightScale?.getVisibleRange();
@@ -1005,7 +1021,7 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
 
       bar.setAttribute('fill', fill);
       bar.setAttribute('stroke', stroke);
-      bar.setAttribute('x', String(xInset));
+      bar.setAttribute('x', String(this.volumeProfileOverlay ? overlayWidth - xInset - barWidth : xInset));
       bar.setAttribute('y', String(y));
       bar.setAttribute('width', String(barWidth));
       bar.setAttribute('height', String(barHeight));

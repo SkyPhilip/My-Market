@@ -398,6 +398,8 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   /** Phone-width chart toolbar: overlay buttons and fundamentals are collapsed until opened. */
   readonly compactIndicatorsOpen = signal(false);
   readonly compactFundamentalsOpen = signal(false);
+  /** Lots showing Volume by Price at phone width, where it is an opt-in overlay (always shown on wider hosts). */
+  volumeProfileLots = signal<Set<string>>(new Set());
   /** Read-only view of the always-on stop monitor's configs (keyed by lotId). */
   readonly trailingStops = computed(() => this.stopMonitor.stops());
   readonly trailingStopForm = signal<{ lotId: string; symbol: string; price: number } | null>(null);
@@ -1257,6 +1259,14 @@ export class WatchlistComponent implements OnInit, OnDestroy {
     });
   }
 
+  toggleVolumeProfile(lotId: string): void {
+    this.volumeProfileLots.update(s => {
+      const next = new Set(s);
+      if (next.has(lotId)) next.delete(lotId); else next.add(lotId);
+      return next;
+    });
+  }
+
   togglePoll(lotId: string): void {
     this.pollSymbols.update(s => {
       const next = new Set(s);
@@ -1338,7 +1348,8 @@ export class WatchlistComponent implements OnInit, OnDestroy {
       + (this.openingRangeSymbols().has(lot) && row.range === '1D' ? 1 : 0)
       + (this.macdSymbols().has(lot) ? 1 : 0)
       + this.divergencesFor(lot).length
-      + (this.peerSymbols().has(lot) ? 1 : 0);
+      + (this.peerSymbols().has(lot) ? 1 : 0)
+      + (this.isCompact() && this.volumeProfileLots().has(lot) ? 1 : 0);
   }
 
   hasDivergence(lotId: string, type: DivergenceType): boolean {

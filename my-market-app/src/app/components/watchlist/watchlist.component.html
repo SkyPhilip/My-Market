@@ -464,6 +464,19 @@
                         title="Hidden bearish divergence: price lower high + momentum higher high — downtrend likely to continue"
                       >Hid▼</button>
                       </div>
+                      @if (isCompact()) {
+                        <div class="ind-group">
+                          <span class="ind-group__label">Volume</span>
+                          <button
+                            type="button"
+                            class="range-btn"
+                            [class.active]="volumeProfileLots().has(row.lotId)"
+                            [attr.aria-pressed]="volumeProfileLots().has(row.lotId)"
+                            (click)="toggleVolumeProfile(row.lotId)"
+                            title="Overlay a histogram of traded volume by price level on the chart"
+                          >Volume by Price</button>
+                        </div>
+                      }
                       <div class="ind-group">
                       <span class="ind-group__label">Compare</span>
                       @if (isEtf(row.symbol)) {
@@ -625,6 +638,8 @@
                       [showPeer]="peerSymbols().has(row.lotId)"
                       [showMacd]="macdSymbols().has(row.lotId)"
                       [divergenceTypes]="divergencesFor(row.lotId)"
+                      [showVolumeProfile]="!isCompact() || volumeProfileLots().has(row.lotId)"
+                      [volumeProfileOverlay]="isCompact()"
                       [fillHeight]="fullscreenLot() === row.lotId"
                     ></app-chart>
                   </div>
