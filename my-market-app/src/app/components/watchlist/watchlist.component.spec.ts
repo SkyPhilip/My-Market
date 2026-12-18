@@ -1,6 +1,6 @@
 import { HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Component, input, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, input, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { WatchlistComponent } from './watchlist.component';
 import { AlpacaService } from '../../services/alpaca.service';
@@ -10,6 +10,7 @@ import { WatchlistService } from '../../services/watchlist.service';
 import { PortfolioGainLossService } from '../../services/portfolio-gain-loss.service';
 import { StopMonitorService } from '../../services/stop-monitor.service';
 import { PortfolioGainLossChartComponent } from './portfolio-gain-loss-chart.component';
+import { ChartComponent } from '../chart/chart.component';
 import { ViewportService } from '../../services/viewport.service';
 
 @Component({ selector: 'app-portfolio-gain-loss-chart', template: '' })
@@ -51,8 +52,9 @@ describe('WatchlistComponent retirement holdings', () => {
         { provide: ViewportService, useValue: { isCompact } },
       ],
     }).overrideComponent(WatchlistComponent, {
-      remove: { imports: [PortfolioGainLossChartComponent] },
-      add: { imports: [PortfolioChartStub] },
+      // jsdom has no canvas, so <app-chart> is left as an inert custom element.
+      remove: { imports: [PortfolioGainLossChartComponent, ChartComponent] },
+      add: { imports: [PortfolioChartStub], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     }).compileComponents();
   });
 
@@ -104,6 +106,42 @@ describe('WatchlistComponent retirement holdings', () => {
     expect(fixture.componentInstance.columnCount()).toBe(visibleHeaders().length);
     const bodyCells = element.querySelectorAll('tbody tr.clickable-row td:not(.col-optional)');
     expect(bodyCells[1].textContent!.trim()).toBe('-$20.00');
+  });
+
+  it('collapses chart overlays and fundamentals behind toggles at phone width only', async () => {
+    localStorage.setItem(key, JSON.stringify([{ symbol: 'AAPL', lotId: 'one', costBasis: 120, shares: 1 }]));
+    await create();
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+    component.watchlistRows.update(rows => rows.map(row => ({ ...row, metricsLoading: true })));
+    component.costBasisSymbols.set(new Set(['one']));
+    component.macdSymbols.set(new Set(['one']));
+    component.expandedLots.set(new Set(['one']));
+    isCompact.set(true);
+    await fixture.whenStable();
+
+    const toggle = (label: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('.compact-toggle'))
+      .find(button => button.textContent!.trim().startsWith(label))!;
+    const indicators = () => element.querySelector('.chart-toolbar__indicators')!;
+    expect(toggle('Indicators').textContent).toContain('Indicators (2)');
+    expect(toggle('Indicators').getAttribute('aria-expanded')).toBe('false');
+    expect(indicators().classList).toContain('is-collapsed');
+    expect(element.querySelector('.fundamentals')).toBeNull();
+
+    toggle('Indicators').click();
+    toggle('Fundamentals').click();
+    await fixture.whenStable();
+    expect(toggle('Indicators').getAttribute('aria-expanded')).toBe('true');
+    expect(indicators().classList).not.toContain('is-collapsed');
+    expect(element.querySelector('.fundamentals')).not.toBeNull();
+
+    component.compactFundamentalsOpen.set(false);
+    component.compactIndicatorsOpen.set(false);
+    isCompact.set(false);
+    await fixture.whenStable();
+    expect(element.querySelector('.compact-toggle')).toBeNull();
+    expect(indicators().classList).not.toContain('is-collapsed');
+    expect(element.querySelector('.fundamentals')).not.toBeNull();
   });
 
   it('toggles and persists the marker for only the selected lot, including after reload', async () => {

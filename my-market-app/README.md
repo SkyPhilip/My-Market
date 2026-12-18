@@ -30,6 +30,12 @@ and switches back live when the window widens:
   moves next to Symbol, followed by Price, Change %, Mkt Value and G/L %. If the table is
   still too wide, it scrolls sideways with Symbol pinned on the left. Header cells don't
   stick to the top of the page in this layout.
+- **Expanded charts:** News, Note, Poll and Full screen become icons beside the symbol, and
+  the time ranges fit on one swipeable row. Overlays (moving averages, Cost Basis, Trailing
+  Stop, range levels, iMACD, divergences, Peer) open from an **Indicators** button, which
+  shows how many are on. Fundamentals and analyst ratings stay hidden until you tap
+  **Fundamentals** (marked ⚡ when earnings are within 7 days), then show on one swipeable
+  row. The chart is taller (up to 420px).
 
 ## Money Flow: Sector Rotation History
 

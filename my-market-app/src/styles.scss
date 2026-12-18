@@ -456,3 +456,129 @@ app-watchlist .split-btn > .range-btn.active {
   position: relative;
   z-index: 1;
 }
+
+/* Chart-toolbar groups only affect layout at phone width (.watchlist-table--compact);
+   elsewhere display: contents keeps the original single wrapping row. */
+app-watchlist .chart-toolbar__ranges,
+app-watchlist .chart-toolbar__indicators,
+app-watchlist .ind-group {
+  display: contents;
+}
+app-watchlist .ind-group__label {
+  display: none;
+}
+app-watchlist .btn-label {
+  margin-left: 0.25em;
+}
+
+/* Phone width: title + icon actions, a swipeable range row, then Indicators/Fundamentals toggles. */
+app-watchlist .watchlist-table--compact .chart-panel {
+  .chart-toolbar {
+    gap: 6px;
+    padding-top: 6px;
+  }
+  .chart-toolbar > * {
+    order: 3;
+  }
+  .chart-toolbar > .chart-title {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    margin-right: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chart-toolbar > .news-toolbar-btn,
+  .chart-toolbar > .note-btn,
+  .chart-toolbar > .poll-btn,
+  .chart-toolbar > .fullscreen-btn {
+    order: 1;
+    margin-left: 0;
+    padding: 6px 9px;
+    font-size: 15px;
+    line-height: 1;
+  }
+  .btn-label {
+    display: none;
+  }
+  .chart-toolbar__ranges {
+    order: 2;
+    display: flex;
+    flex-basis: 100%;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chart-toolbar__ranges::-webkit-scrollbar {
+    display: none;
+  }
+  .chart-toolbar__ranges > .range-btn {
+    flex: 1 0 auto;
+    padding: 6px 8px;
+  }
+  .compact-toggle--on {
+    border-color: #4a9eff;
+    color: #e0e0e0;
+  }
+  .chart-toolbar__indicators {
+    order: 4;
+    display: flex;
+    flex-direction: column;
+    flex-basis: 100%;
+    gap: 10px;
+    padding: 10px;
+    background: #0f1a30;
+    border: 1px solid #2a3a5e;
+    border-radius: 8px;
+  }
+  .chart-toolbar__indicators.is-collapsed {
+    display: none;
+  }
+  .ind-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ind-group__label {
+    display: block;
+    flex-basis: 100%;
+    color: #8892b0;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ind-group .peer-btn {
+    margin-left: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .fundamentals,
+  .reco {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .fundamentals::-webkit-scrollbar,
+  .reco::-webkit-scrollbar {
+    display: none;
+  }
+  .fundamentals > .fstat,
+  .reco > * {
+    flex: 0 0 auto;
+  }
+  .reco-bar {
+    width: 90px;
+  }
+}
+/* Taller chart on phones (not in full screen, which already fills the viewport). */
+app-watchlist .watchlist-table--compact .chart-panel:not(.fullscreen) app-chart {
+  .chart-container,
+  .volume-profile,
+  .stop-gauge {
+    height: clamp(300px, 50vh, 420px);
+  }
+}

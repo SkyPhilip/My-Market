@@ -395,6 +395,9 @@ export class WatchlistComponent implements OnInit, OnDestroy {
   openingRangeSymbols = signal<Set<string>>(new Set());
   openingRangeNarrowSymbols = signal<Set<string>>(new Set());
   costBasisSymbols = signal<Set<string>>(new Set());
+  /** Phone-width chart toolbar: overlay buttons and fundamentals are collapsed until opened. */
+  readonly compactIndicatorsOpen = signal(false);
+  readonly compactFundamentalsOpen = signal(false);
   /** Read-only view of the always-on stop monitor's configs (keyed by lotId). */
   readonly trailingStops = computed(() => this.stopMonitor.stops());
   readonly trailingStopForm = signal<{ lotId: string; symbol: string; price: number } | null>(null);
@@ -1323,6 +1326,19 @@ export class WatchlistComponent implements OnInit, OnDestroy {
 
   divergencesFor(lotId: string): DivergenceType[] {
     return this.divergenceMap().get(lotId) ?? this.EMPTY_DIV;
+  }
+
+  /** Overlays currently drawn on a row's chart; shown on the phone-width "Indicators" toggle. */
+  activeIndicatorCount(row: WatchlistRow): number {
+    const lot = row.lotId;
+    return row.visibleMas.size
+      + (this.costBasisSymbols().has(lot) ? 1 : 0)
+      + (this.trailingStops().has(lot) ? 1 : 0)
+      + (row.showRangeLevels && (row.range === '1D' || row.range === '5D') ? 1 : 0)
+      + (this.openingRangeSymbols().has(lot) && row.range === '1D' ? 1 : 0)
+      + (this.macdSymbols().has(lot) ? 1 : 0)
+      + this.divergencesFor(lot).length
+      + (this.peerSymbols().has(lot) ? 1 : 0);
   }
 
   hasDivergence(lotId: string, type: DivergenceType): boolean {

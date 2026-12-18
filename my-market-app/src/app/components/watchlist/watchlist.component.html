@@ -333,6 +333,7 @@
                   <div class="chart-panel" [class.fullscreen]="fullscreenLot() === row.lotId">
                     <div class="chart-toolbar">
                       <span class="chart-title" [style.color]="symbolColor(row)">{{ row.symbol }}<span class="chart-title__name">{{ row.name }}</span></span>
+                      <div class="chart-toolbar__ranges">
                       @for (range of timeRanges; track range) {
                         <button
                           type="button"
@@ -341,6 +342,32 @@
                           (click)="selectRange(row.lotId, range)"
                         >{{ range }}</button>
                       }
+                      </div>
+                      @if (isCompact()) {
+                        @let indicatorCount = activeIndicatorCount(row);
+                        <button
+                          type="button"
+                          class="range-btn compact-toggle"
+                          [class.compact-toggle--on]="indicatorCount > 0"
+                          [attr.aria-expanded]="compactIndicatorsOpen()"
+                          [attr.aria-controls]="'chart-indicators-' + row.lotId"
+                          (click)="compactIndicatorsOpen.set(!compactIndicatorsOpen())"
+                        >Indicators{{ indicatorCount ? ' (' + indicatorCount + ')' : '' }} <span aria-hidden="true">{{ compactIndicatorsOpen() ? '▴' : '▾' }}</span></button>
+                        <button
+                          type="button"
+                          class="range-btn compact-toggle"
+                          [attr.aria-expanded]="compactFundamentalsOpen()"
+                          (click)="compactFundamentalsOpen.set(!compactFundamentalsOpen())"
+                          [title]="daysUntilEarnings(row) !== null && daysUntilEarnings(row)! <= 7 ? ('Earnings in ' + daysUntilEarnings(row) + ' day(s)') : 'Show or hide fundamentals and analyst ratings'"
+                        >Fundamentals{{ daysUntilEarnings(row) !== null && daysUntilEarnings(row)! <= 7 ? ' ⚡' : '' }} <span aria-hidden="true">{{ compactFundamentalsOpen() ? '▴' : '▾' }}</span></button>
+                      }
+                      <div
+                        class="chart-toolbar__indicators"
+                        [id]="'chart-indicators-' + row.lotId"
+                        [class.is-collapsed]="isCompact() && !compactIndicatorsOpen()"
+                      >
+                      <div class="ind-group">
+                      <span class="ind-group__label">Lines</span>
                       @for (period of appSettingsService.movingAveragePeriods(); track period) {
                         <button
                           type="button"
@@ -398,6 +425,9 @@
                           }
                         </div>
                       }
+                      </div>
+                      <div class="ind-group">
+                      <span class="ind-group__label">Momentum</span>
                       <button
                         type="button"
                         class="range-btn macd-btn"
@@ -433,6 +463,9 @@
                         (click)="toggleDivergence(row.lotId, 'hidBear')"
                         title="Hidden bearish divergence: price lower high + momentum higher high — downtrend likely to continue"
                       >Hid▼</button>
+                      </div>
+                      <div class="ind-group">
+                      <span class="ind-group__label">Compare</span>
                       @if (isEtf(row.symbol)) {
                         <span class="etf-badge" title="ETF/Fund — no comparable peer">ETF</span>
                       } @else {
@@ -445,13 +478,15 @@
                           [title]="row.peerName ? ('Peer: ' + row.peerName) : (row.peerSymbol ? ('Peer: ' + row.peerSymbol) : 'Show closest peer overlay')"
                         >{{ row.peerLoading ? '…' : (row.peerSymbol ?? 'Peer') }}</button>
                       }
+                      </div>
+                      </div>
                       <button
                         type="button"
                         class="range-btn news-toolbar-btn"
                         (click)="openNews(row.symbol)"
                         [attr.aria-label]="'View news for ' + row.symbol"
                         title="View news"
-                      >📰 News</button>
+                      >📰<span class="btn-label">News</span></button>
                       <button
                         type="button"
                         class="range-btn note-btn"
@@ -459,23 +494,27 @@
                         (click)="openNote(row)"
                         [attr.aria-label]="'Note for ' + row.symbol"
                         [title]="row.note ? ('Note: ' + row.note) : 'Add a short note to yourself about this lot'"
-                      >📝 Note</button>
+                      >📝<span class="btn-label">Note</span></button>
                       @if (row.range === '1D') {
                         <button
                           type="button"
                           class="range-btn poll-btn"
                           [class.active]="pollSymbols().has(row.lotId)"
                           (click)="togglePoll(row.lotId)"
+                          [attr.aria-label]="isCompact() ? 'Poll' : null"
+                          [attr.aria-pressed]="pollSymbols().has(row.lotId)"
                           title="Auto-refresh this 1D chart every 30s while the market is open"
-                        >⟳ Poll</button>
+                        >⟳<span class="btn-label">Poll</span></button>
                       }
                       <button
                         type="button"
                         class="range-btn fullscreen-btn"
                         (click)="toggleFullscreen(row)"
+                        [attr.aria-label]="isCompact() ? (fullscreenLot() === row.lotId ? 'Close full screen' : 'Full screen') : null"
                         [title]="fullscreenLot() === row.lotId ? 'Exit full screen (Esc)' : 'Expand chart to full screen'"
-                      >{{ fullscreenLot() === row.lotId ? '✕ Close' : '⛶ Full screen' }}</button>
+                      >{{ fullscreenLot() === row.lotId ? '✕' : '⛶' }}<span class="btn-label">{{ fullscreenLot() === row.lotId ? 'Close' : 'Full screen' }}</span></button>
                     </div>
+                    @if (!isCompact() || compactFundamentalsOpen()) {
                     @if (row.metricsLoading) {
                       <div class="fundamentals fundamentals--state">Loading fundamentals…</div>
                     } @else if (row.metrics) {
@@ -553,6 +592,7 @@
                           <span class="reco-counts__total">({{ recoTotal(row.recommendation) }})</span>
                         </span>
                       </div>
+                    }
                     }
                     <app-chart
                       [data]="row.chartData"
